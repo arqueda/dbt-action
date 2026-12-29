@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: dist/ matches src/
+        run: |
+          if [ -n "$(git status --porcelain dist)" ]; then
+            git status --porcelain dist
+            echo "::error::dist/ is out of date. Run pnpm build and commit dist/."
+            exit 1
+          fi
+      - run: pnpm test
+      - run: pnpm audit
+
+  action:
+    name: Runs as an Action
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: A stand-in Arqueda and dbt's files
+        run: |
+          node test/serve-fake.ts &
+          mkdir -p dbt/target
+          echo '{"metadata":{"dbt_schema_version":"manifest/v12"}}' > dbt/target/manifest.json
+          echo '{"metadata":{"dbt_schema_version":"catalog/v1"}}' > dbt/target/catalog.json
+          for i in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:4499/ && break; sleep 0.2; done
+      - id: send
+        uses: ./
+        with:
+          token: arq_live_TestTokenForTheStandInArquedaOk1
+          workspace: halcyon
+          target-path: dbt/target
+          url: http://127.0.0.1:4499
+      - name: The outputs
+        env:
+          RESULT: ${{ steps.send.outputs.result }}
+          WORKSPACE: ${{ steps.send.outputs.workspace }}
+          UPLOAD: ${{ steps.send.outputs.upload-id }}
+        run: |
+          test "$RESULT" = queued
+          test "$WORKSPACE" = halcyon
+          test -n "$UPLOAD"

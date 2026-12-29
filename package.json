@@ -1,0 +1,26 @@
+{
+  "name": "@arqueda/dbt-action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Action that sends dbt's manifest.json and catalog.json to Arqueda after a production run.",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "check": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module' }) + '\\\\n')\"",
+    "audit": "pnpm audit --audit-level high",
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

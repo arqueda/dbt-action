@@ -1,0 +1,45 @@
+name: Arqueda dbt import
+description: Send dbt's manifest.json and catalog.json to Arqueda after a production run, so your team's pages stay in step with every dbt run.
+author: Arqueda
+branding:
+  icon: upload-cloud
+  color: green
+
+inputs:
+  token:
+    description: The CI token from Arqueda (Bring in your data → Send from CI), starting arq_live_. Keep it in a repository secret.
+    required: true
+  workspace:
+    description: The workspace's address, as in app.arqueda.com/<workspace>. When set, the Action stops if the token belongs to another workspace.
+    required: false
+    default: ""
+  target-path:
+    description: Where dbt wrote its files. manifest.json and catalog.json are required; run_results.json and sources.json are sent when they're there.
+    required: false
+    default: target
+  url:
+    description: Arqueda's address.
+    required: false
+    default: https://app.arqueda.com
+  wait:
+    description: Wait for the import to finish, print what it brought in, and fail the step if it fails.
+    required: false
+    default: "false"
+  timeout-minutes:
+    description: How long to wait for another import in the workspace to finish, and, with wait, for this one.
+    required: false
+    default: "15"
+
+outputs:
+  workspace:
+    description: The workspace the files went to.
+  upload-id:
+    description: The upload's id.
+  result:
+    description: queued (the import is running), imported (with wait, it finished), or unchanged (the same files as the last import).
+  import-url:
+    description: The import's What changed page, once there is one.
+
+runs:
+  using: node24
+  main: dist/main.js

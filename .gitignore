@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+
+# dist/ is committed: GitHub runs the Action from it. CI checks it matches src/.
