@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in Arqueda. This repository is private until public launch; contributions open then.
+Thank you for your interest in Arqueda. Issues and pull requests are welcome: open an issue first, so we can agree on the change before you write it.
 
 ## Development
 
